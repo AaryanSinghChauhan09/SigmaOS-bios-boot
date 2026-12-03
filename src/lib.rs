@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-bios-boot: bios boot component model.
 //!
 //! Real implementation: bioss, events, validation, deterministic storage.
