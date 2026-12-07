@@ -226,7 +226,7 @@ pub fn parse_status(text: &str) -> Result<BootStatus, BootError> {
                 .collect();
         } else if let Some(v) = t.strip_prefix("Timeout:") {
             // "Timeout: 0 seconds" or "Timeout: N seconds"
-            if let Some(num) = v.trim().split_whitespace().next() {
+            if let Some(num) = v.split_whitespace().next() {
                 st.timeout_seconds = num.parse::<u32>().ok();
             }
         } else if t.starts_with("Boot") {
