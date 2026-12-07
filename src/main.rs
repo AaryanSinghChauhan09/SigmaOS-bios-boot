@@ -1,20 +1,17 @@
-//! SigmaOS-bios-boot — CLI over the persistent bios store.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-bios-boot — manage UEFI boot entries via efibootmgr.
 //!
-//! Commands:
-//!   bios add <id> <name> [kind] [detail]
-//!   bios list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_BIOS_BOOT_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/bios-boot.db`.
+//! usage: sigmaos-bios-boot <command>
+//!   status [--verbose]
+//!   create <label> <loader> [extra efibootmgr args...]
+//!   delete <entry>
+//!   boot-next <entry>
+//!   boot-order <hex,hex,...>
+//!   timeout <seconds>
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use bios_boot::{Bios, BiosBoot, Event};
+use bios_boot::BiosBoot;
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-bios-boot: {msg}");
@@ -23,53 +20,17 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-bios-boot [--store PATH] <command>\n\
+        "usage: sigmaos-bios-boot <command>\n\
          \n\
          commands:\n\
-         \x20 bios add <id> <name> [kind] [detail]\n\
-         \x20 bios list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         \x20 status [--verbose]\n\
+         \x20 create <label> <loader> [extra efibootmgr args...]\n\
+         \x20 delete <entry>\n\
+         \x20 boot-next <entry>\n\
+         \x20 boot-order <hex,hex,...>\n\
+         \x20 timeout <seconds>"
     );
     std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_BIOS_BOOT_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/bios-boot.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/bios-boot.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("bios-boot.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
@@ -77,88 +38,85 @@ fn main() -> ExitCode {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
+    let bios = BiosBoot::new();
+    let Some(cmd) = args.first().map(String::as_str) else {
+        usage()
     };
-    let mut store = match BiosBoot::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
+    let rest = &args[1..];
 
-    let mut dirty = false;
     match cmd {
-        "bios" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_bios(Bios {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "status" => {
+            if rest.iter().any(|a| a == "--verbose" || a == "-v") {
+                match bios.status_verbose() {
+                    Ok(t) => {
+                        print!("{t}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => fail(e),
+                }
+            } else {
+                match bios.status() {
+                    Ok(st) => {
+                        if let Some(c) = &st.boot_current {
+                            println!("BootCurrent: {c}");
+                        }
+                        if let Some(t) = st.timeout_seconds {
+                            println!("Timeout: {t} seconds");
+                        }
+                        if !st.boot_order.is_empty() {
+                            println!("BootOrder: {}", st.boot_order.join(","));
+                        }
+                        for e in &st.entries {
+                            let star = if e.active { "*" } else { " " };
+                            println!("Boot{}{} {}", e.number, star, e.label);
+                        }
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => fail(e),
                 }
             }
-            Some("list") => {
-                for it in store.bioss() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("bioss: {}", store.bios_count());
-            println!("events: {}", store.event_count());
         }
+        "create" => {
+            let (Some(label), Some(loader)) = (rest.first(), rest.get(1)) else {
+                usage()
+            };
+            let extra: Vec<String> = rest[2..].to_vec();
+            match bios.create(label, loader, &extra) {
+                Ok(_) => ExitCode::SUCCESS,
+                Err(e) => fail(e),
+            }
+        }
+        "delete" => match rest.first() {
+            Some(e) => match bios.delete(e) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => fail(e),
+            },
+            None => usage(),
+        },
+        "boot-next" => match rest.first() {
+            Some(e) => match bios.boot_next(e) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => fail(e),
+            },
+            None => usage(),
+        },
+        "boot-order" => match rest.first() {
+            Some(order) => {
+                let entries: Vec<String> = order.split(',').map(|s| s.trim().to_string()).collect();
+                match bios.set_boot_order(&entries) {
+                    Ok(()) => ExitCode::SUCCESS,
+                    Err(e) => fail(e),
+                }
+            }
+            None => usage(),
+        },
+        "timeout" => match rest.first().and_then(|s| s.parse::<u32>().ok()) {
+            Some(t) => match bios.set_timeout(t) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => fail(e),
+            },
+            None => usage(),
+        },
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
