@@ -19,9 +19,7 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-bios-boot <command>\n\
+const USAGE: &str = "usage: sigmaos-bios-boot <command>\n\
          \n\
          commands:\n\
          \x20 status [--verbose]\n\
@@ -29,15 +27,22 @@ fn usage() -> ! {
          \x20 delete <entry>\n\
          \x20 boot-next <entry>\n\
          \x20 boot-order <hex,hex,...>\n\
-         \x20 timeout <seconds>"
-    );
+         \x20 timeout <seconds>";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
+        help();
     }
     let bios = BiosBoot::new();
     let Some(cmd) = args.first().map(String::as_str) else {
