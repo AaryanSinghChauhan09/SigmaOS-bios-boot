@@ -1,6 +1,6 @@
 ---
 name: sigmaos-bios-boot-maintenance
-description: Maintain SigmaOS-bios-boot (system): bios boot component
+description: "Maintain SigmaOS-bios-boot (system): bios boot component"
 ---
 
 # SigmaOS-bios-boot Maintenance & Parity Skill
