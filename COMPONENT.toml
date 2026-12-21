@@ -7,7 +7,7 @@ description = "UEFI boot-entry management via `efibootmgr`"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-bios-boot"]
 depends_on = []
 
 [maturity]
