@@ -3,7 +3,7 @@ name = "SigmaOS-bios-boot"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "bios boot component"
+description = "UEFI boot-entry management via `efibootmgr`"
 upstream = []
 
 [contract]

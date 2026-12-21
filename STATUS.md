@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** bios boot component
+- **Description:** UEFI boot-entry management via `efibootmgr`
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-bios-boot` · Version `0.1.0` · Kind `boot` · Category `Boot`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
