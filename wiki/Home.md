@@ -4,7 +4,7 @@ bios boot component
 
 ## Overview
 
-`SigmaOS-bios-boot` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-bios-boot` — UEFI boot-entry management via `efibootmgr`. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
