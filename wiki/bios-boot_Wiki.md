@@ -4,7 +4,7 @@ bios boot component
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-bios-boot`
 - **Maturity:** Implemented
 - **Language:** rust
 
