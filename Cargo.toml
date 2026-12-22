@@ -3,7 +3,7 @@ name = "SigmaOS-bios-boot"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS bios-boot component - boot"
+description = "UEFI boot-entry management via `efibootmgr`"
 
 [lib]
 name = "bios_boot"
