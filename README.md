@@ -1,6 +1,6 @@
 # SigmaOS-bios-boot
 
-- **Description:** bios boot component
+- **Description:** UEFI boot-entry management via `efibootmgr`
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~431 non-empty LOC
 - **Tests:** `tests/` present
