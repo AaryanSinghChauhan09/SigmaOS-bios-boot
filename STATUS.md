@@ -62,6 +62,17 @@ Architectural and reliability patterns inspired by mature open-source components
 2. Add QEMU/OVMF hardware-in-the-loop and fault-injection tests covering corrupted metadata and partial-write recovery.
 3. Integrate cleanly with `SigmaOS-system` and `SigmaOS-ISO` boot profiles for end-to-end verified boot.
 
+### Debian-Track Readiness (Debian/Mint-style stability)
+
+1. **Firmware coverage** — the Debian trixie ISO ships both BIOS
+   (isolinux/syslinux) and UEFI (GRUB EFI) paths; keep this component's
+   assumptions valid under both. UEFI install coverage runs via
+   `debian-installer-e2e.yml` `firmware=uefi` under OVMF.
+2. **Installed-system parity** — GRUB layout on Debian installs is
+   ESP-based (`\EFI\DEBIAN\` + `\EFI\BOOT\BOOTX64.EFI` fallback);
+   verify boot entries against that layout, not the Arch systemd-boot
+   layout.
+
 <!-- sigmaos-whats-next:begin -->
 
 ## What's next
